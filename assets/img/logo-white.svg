@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 60" width="220" height="60">
+  <defs>
+    <linearGradient id="i7gw" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8c877"/>
+      <stop offset="100%" stop-color="#c79a3d"/>
+    </linearGradient>
+  </defs>
+  <g>
+    <path d="M8 44 L8 24 L26 8 L44 24 L44 44 L32 44 L32 30 L20 30 L20 44 Z" fill="url(#i7gw)"/>
+    <text x="54" y="40" font-family="Cairo, Arial, sans-serif" font-size="30" font-weight="800" fill="#ffffff">Index<tspan fill="#e8c877">7</tspan></text>
+  </g>
+</svg>
