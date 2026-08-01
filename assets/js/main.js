@@ -169,7 +169,28 @@ document.addEventListener('DOMContentLoaded', function () {
     var input = chip.querySelector('input');
     if (!input) return;
     chip.addEventListener('click', function (e) {
-      if (e.target !== input) input.checked = !input.checked;
+      // Take full control of the chip's state. The default <label> behaviour
+      // forwards the click to the input and a browser will never let a radio
+      // be un-checked, so without preventDefault() a second tap on an active
+      // chip could not clear the filter.
+      e.preventDefault();
+
+      var wasChecked = input.checked;
+      var scope = chip.closest('.filters-panel') || document;
+
+      if (input.type === 'radio' && input.name) {
+        // Radios are mutually exclusive — clear the whole group first, then
+        // re-select this one unless the user tapped the active chip (toggle off).
+        scope.querySelectorAll('[name="' + input.name + '"]').forEach(function (sibling) {
+          sibling.checked = false;
+          var siblingChip = sibling.closest('.chip');
+          if (siblingChip) siblingChip.classList.remove('active');
+        });
+        input.checked = !wasChecked;
+      } else {
+        input.checked = !wasChecked;
+      }
+
       chip.classList.toggle('active', input.checked);
       filterListings();
     });
@@ -201,23 +222,37 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  /* Reads a filter value by field name.
+     Radio/checkbox groups must only report a value when one is actually
+     CHECKED. Using querySelector('[name=x]').value returns the FIRST
+     radio's value even when nothing is selected, which made the page load
+     with an implicit type=sale + bedrooms=1 filter and hid all listings. */
+  function getFilterValue(name) {
+    var scope = document.querySelector('.filters-panel') || document;
+    var group = scope.querySelectorAll('[name="' + name + '"]');
+    if (!group.length) return '';
+    if (group[0].type === 'radio' || group[0].type === 'checkbox') {
+      for (var i = 0; i < group.length; i++) {
+        if (group[i].checked) return group[i].value;
+      }
+      return '';
+    }
+    return group[0].value || '';
+  }
+
   function filterListings() {
     if (!listingCards.length) return;
-    var typeField = document.querySelector('[name="type"]');
-    var areaField = document.querySelector('[name="area"]');
-    var ptypeField = document.querySelector('[name="ptype"]');
-    var bedroomsField = document.querySelector('[name="bedrooms"]');
-    var minPriceField = document.querySelector('[name="minprice"]');
-    var maxPriceField = document.querySelector('[name="maxprice"]');
-    var keywordField = document.querySelector('[name="keyword"]');
-
-    var type = typeField ? typeField.value : '';
-    var area = areaField ? areaField.value : '';
-    var ptype = ptypeField ? ptypeField.value : '';
-    var bedrooms = bedroomsField ? bedroomsField.value : '';
-    var minPrice = minPriceField && minPriceField.value ? parseFloat(minPriceField.value) : null;
-    var maxPrice = maxPriceField && maxPriceField.value ? parseFloat(maxPriceField.value) : null;
-    var keyword = keywordField ? keywordField.value.trim().toLowerCase() : '';
+    var type = getFilterValue('type');
+    var area = getFilterValue('area');
+    var ptype = getFilterValue('ptype');
+    var bedrooms = getFilterValue('bedrooms');
+    var minPriceRaw = getFilterValue('minprice');
+    var maxPriceRaw = getFilterValue('maxprice');
+    var minPrice = minPriceRaw !== '' ? parseFloat(minPriceRaw) : null;
+    var maxPrice = maxPriceRaw !== '' ? parseFloat(maxPriceRaw) : null;
+    if (minPrice !== null && isNaN(minPrice)) minPrice = null;
+    if (maxPrice !== null && isNaN(maxPrice)) maxPrice = null;
+    var keyword = getFilterValue('keyword').trim().toLowerCase();
 
     var visibleCount = 0;
     listingCards.forEach(function (card) {
@@ -249,7 +284,11 @@ document.addEventListener('DOMContentLoaded', function () {
     resetBtn.addEventListener('click', function () {
       document.querySelectorAll('.filters-panel select').forEach(function (s) { s.value = ''; });
       document.querySelectorAll('.filters-panel input[type="text"], .filters-panel input[type="number"]').forEach(function (i) { i.value = ''; });
-      document.querySelectorAll('.chip input').forEach(function (c) { c.checked = false; c.closest('.chip').classList.remove('active'); });
+      document.querySelectorAll('.filters-panel input[type="radio"], .filters-panel input[type="checkbox"]').forEach(function (c) {
+        c.checked = false;
+        var chip = c.closest('.chip');
+        if (chip) chip.classList.remove('active');
+      });
       filterListings();
     });
   }
