@@ -7,21 +7,45 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ---------- Mobile Menu ---------- */
   var menuToggle = document.querySelector('.menu-toggle');
   var navLinks = document.querySelector('.nav-links');
+  var navOverlay = document.querySelector('.nav-overlay');
+  if (menuToggle && navLinks && !navOverlay) {
+    navOverlay = document.createElement('div');
+    navOverlay.className = 'nav-overlay';
+    document.body.appendChild(navOverlay);
+  }
+  function closeMenu() {
+    if (!navLinks || !menuToggle) return;
+    navLinks.classList.remove('open');
+    if (navOverlay) navOverlay.classList.remove('show');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  }
+  function openMenu() {
+    if (!navLinks || !menuToggle) return;
+    navLinks.classList.add('open');
+    if (navOverlay) navOverlay.classList.add('show');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+  }
   if (menuToggle && navLinks) {
-    menuToggle.addEventListener('click', function () {
-      navLinks.classList.toggle('open');
-      var isOpen = navLinks.classList.contains('open');
-      menuToggle.setAttribute('aria-expanded', isOpen);
+    menuToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (navLinks.classList.contains('open')) { closeMenu(); } else { openMenu(); }
     });
     navLinks.querySelectorAll('a').forEach(function (link) {
-      link.addEventListener('click', function () {
-        navLinks.classList.remove('open');
-      });
+      link.addEventListener('click', function () { closeMenu(); });
+    });
+    if (navOverlay) navOverlay.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenu();
     });
     document.addEventListener('click', function (e) {
-      if (!navLinks.contains(e.target) && !menuToggle.contains(e.target)) {
-        navLinks.classList.remove('open');
+      if (navLinks.classList.contains('open') && !navLinks.contains(e.target) && !menuToggle.contains(e.target)) {
+        closeMenu();
       }
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth >= 1024) closeMenu();
     });
   }
 
